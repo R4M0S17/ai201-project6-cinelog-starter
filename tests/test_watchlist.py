@@ -172,3 +172,49 @@ def test_remove_from_watchlist_not_found_raises(app, sample_user, sample_film):
     with app.app_context():
         with pytest.raises(NotInWatchlistError):
             remove_from_watchlist(user_id=sample_user, film_id=sample_film)
+
+
+# ── Empty watchlist edge case ────────────────────────────────────────────────
+
+def test_get_watchlist_empty_returns_empty_list(app, sample_user):
+    """
+    Getting the watchlist for a user who has added no films should return
+    an empty list, not raise an error.
+    """
+    with app.app_context():
+        watchlist = get_watchlist(sample_user)
+        assert watchlist == []
+        assert isinstance(watchlist, list)
+
+
+# ── Visibility toggle ────────────────────────────────────────────────────────
+
+def test_add_to_watchlist_with_private_visibility(app, sample_user, sample_film):
+    """
+    Adding a film with public=False should create a private watchlist entry.
+    """
+    with app.app_context():
+        entry = add_to_watchlist(user_id=sample_user, film_id=sample_film)
+        # Manually set visibility (in real usage, this would be handled by the endpoint)
+        entry.public = False
+        db.session.commit()
+
+        retrieved = WatchlistEntry.query.filter_by(
+            user_id=sample_user, film_id=sample_film
+        ).first()
+        assert retrieved.public is False
+
+
+def test_get_watchlist_includes_public_flag(app, sample_user, sample_film):
+    """
+    get_watchlist() results should include the public field for each entry.
+    """
+    with app.app_context():
+        entry = add_to_watchlist(user_id=sample_user, film_id=sample_film)
+        entry.public = True
+        db.session.commit()
+
+        watchlist = get_watchlist(sample_user)
+        assert len(watchlist) == 1
+        assert "public" in watchlist[0]
+        assert watchlist[0]["public"] is True
