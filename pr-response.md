@@ -70,7 +70,7 @@ The rebase onto origin/main exposed an incompleteness in the feature branch: the
 5. Cleaned up the `.gitignore.bak` backup file.
 
 **_How I verified no conflict remains:_**
-Ran the full test suite: `pytest tests/ -v` — all 8 tests pass (4 collection tests + 4 watchlist tests). The WatchlistEntry model works correctly with UUID foreign keys, and all service logic properly handles the UUID format inherited from main's refactoring commit.
+Ran the full test suite: `pytest tests/ -v` — all 10 tests pass (4 collection tests + 6 watchlist tests). The WatchlistEntry model works correctly with UUID foreign keys, and all service logic properly handles the UUID format inherited from main's refactoring commit.
 
 ## PR Description
 
@@ -89,7 +89,35 @@ To verify this feature and ensure complete stability with the new UUID infrastru
 
 1. Activate your virtual environment: `source .venv/bin/activate`
 2. Run the automated test suite with verbose output: `pytest tests/ -v`
-3. Verify that all 8 tests (including the custom collection and watchlist suites) return a green `PASSED` status with zero failures or database integrity errors.
+3. Verify that all 10 tests (4 collection tests + 6 watchlist tests) return a green `PASSED` status with zero failures or database integrity errors.
+
+---
+
+## Bonus Features
+
+### Stretch 1: `remove_from_watchlist()` [+1pt]
+
+**_What I did:_**
+Implemented a complete deletion workflow for watchlist entries:
+
+1. **Service Function** (`services/watchlist_service.py`): Added `NotInWatchlistError` exception class and `remove_from_watchlist(user_id, film_id)` function that:
+   - Queries for the WatchlistEntry matching the user and film
+   - Raises `NotInWatchlistError` if not found (graceful error handling)
+   - Deletes the entry and commits the transaction if found
+   - Returns `True` on success
+
+2. **REST Endpoint** (`routes/watchlist/watchlist.py`): Added DELETE endpoint at `/<user_id>/remove`:
+   - Accepts JSON body with `film_id` (required)
+   - Returns 404 if the entry is not in the watchlist
+   - Returns 200 with success message on deletion
+   - Follows the exact pattern of `add_film()` for consistency
+
+3. **Comprehensive Tests** (`tests/test_watchlist.py`):
+   - `test_remove_from_watchlist_deletes_entry`: Verifies that adding a film then removing it completely deletes it from the database
+   - `test_remove_from_watchlist_not_found_raises`: Verifies that attempting to remove a film not on the watchlist raises `NotInWatchlistError`
+
+**_How I verified:_**
+Ran `pytest tests/test_watchlist.py -v` and all 6 watchlist tests pass (original 4 + new 2 for removal). Ran the full suite (`pytest tests/ -v`) and all 10 tests pass with zero failures.
 
 ---
 
