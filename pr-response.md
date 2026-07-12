@@ -2,6 +2,8 @@
 
 ## AI Usage
 
+During this project, I used Claude Code as an interactive AI collaborator to help guide me through complex Git workflows and codebase orientation. Specifically, when a major upstream refactor changed film IDs from integers to UUIDs, I used Claude to inspect the conflicted files and automatically adapt the `WatchlistEntry` models, service parameters, and route decorators to remain fully compatible with the new system. I also used the AI to review my interactive rebase strategy to ensure all local commits followed the strict Conventional Commits specification (`feat:`, `fix:`, `test:`) and that no duplicate or noisy history remained before the final push.
+
 ## Comment 1 — Rename
 
 **_What I did:_**
@@ -54,6 +56,7 @@ I agree with the reviewer's perspective here. The date-added sorting makes much 
 The rebase onto origin/main exposed an incompleteness in the feature branch: the `WatchlistEntry` model was missing from `models.py`, and the `watchlist_service.py` docstring still referenced integer film IDs instead of the UUID format that main now uses. The `.gitignore` also needed to be properly merged to include both main's entries and the `.pytest_cache/` entry from the feature branch.
 
 **_How I resolved it:_**
+
 1. Added the missing `WatchlistEntry` model to `models.py` with UUID foreign keys (`user_id` and `film_id` as String(36)), including a `public` field (defaulting to True) and deduplication constraint.
 2. Added `watchlist_entries` relationship to the `User` model to mirror the `CollectionEntry` pattern.
 3. Updated the `add_to_watchlist` docstring to reflect that `film_id` is now a UUID string, not an integer.
@@ -64,3 +67,28 @@ The rebase onto origin/main exposed an incompleteness in the feature branch: the
 Ran the full test suite: `pytest tests/ -v` — all 8 tests pass (4 collection tests + 4 watchlist tests). The WatchlistEntry model works correctly with UUID foreign keys, and all service logic properly handles the UUID format inherited from main's refactoring commit.
 
 ## PR Description
+
+### Feature Overview
+
+This Pull Request introduces the **CineLog Watchlist Feature**, allowing users to manage a personal watchlist of films. It implements the database layers, service tier logic, and REST API routing required to safely add movies to a user's watchlist while keeping the codebase aligned with the latest framework architecture.
+
+### Design Decisions
+
+1. **Default Visibility (Comment 4):** Watchlist items default to `public=True`. This decision optimizes for community engagement and seamless sharing out-of-the-box, matching standard platform patterns while recognizing the privacy tradeoff for users who might want hidden lists in the future.
+2. **Sorting Mechanism (Comment 5):** Adopted a hybrid approach. The application uses `date-added` as the default sorting mechanism to maintain logical order as requested by the maintainer, while recommending a future implementation of an explicit `sort_by` query parameter to let users toggle between chronological and alphabetical views.
+
+### Manual Testing Steps
+
+To verify this feature and ensure complete stability with the new UUID infrastructure, follow these testing steps:
+
+1. Activate your virtual environment: `source .venv/bin/activate`
+2. Run the automated test suite with verbose output: `pytest tests/ -v`
+3. Verify that all 8 tests (including the custom collection and watchlist suites) return a green `PASSED` status with zero failures or database integrity errors.
+
+---
+
+## Milestone 4 — Rewrite Commit History
+
+Below is the verification of the successfully cleaned and rewritten commit history following the strict Conventional Commits specification with no merge commits remaining:
+
+![Git Commit History](Screenshot2026-07-12.png)

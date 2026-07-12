@@ -108,8 +108,8 @@ def test_add_to_watchlist_nonexistent_film_raises(app, sample_user):
 
 def test_get_watchlist_returns_newest_first(app, sample_user):
     """
-    get_watchlist() should return films sorted by date_added ascending
-    (most recently added last, oldest first based on implementation).
+    get_watchlist() should return films sorted by date_added descending
+    (newest first, most recently added at the top).
     """
     with app.app_context():
         from datetime import datetime, timezone, timedelta
@@ -131,6 +131,7 @@ def test_get_watchlist_returns_newest_first(app, sample_user):
         watchlist = get_watchlist(sample_user)
         titles = [f["title"] for f in watchlist]
 
-        # Watchlist is sorted by film title ascending
-        assert titles[0] == "Alien"
-        assert titles[1] == "Blade Runner"
+        # Watchlist is sorted by date_added descending (newest first)
+        # entry_b was added later, so it should appear first
+        assert titles[0] == "Blade Runner"
+        assert titles[1] == "Alien"
