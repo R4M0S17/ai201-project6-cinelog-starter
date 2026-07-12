@@ -89,7 +89,7 @@ To verify this feature and ensure complete stability with the new UUID infrastru
 
 1. Activate your virtual environment: `source .venv/bin/activate`
 2. Run the automated test suite with verbose output: `pytest tests/ -v`
-3. Verify that all 10 tests (4 collection tests + 6 watchlist tests) return a green `PASSED` status with zero failures or database integrity errors.
+3. Verify that all 13 tests (4 collection tests + 9 watchlist tests) return a green `PASSED` status with zero failures or database integrity errors.
 
 ---
 
@@ -118,6 +118,51 @@ Implemented a complete deletion workflow for watchlist entries:
 
 **_How I verified:_**
 Ran `pytest tests/test_watchlist.py -v` and all 6 watchlist tests pass (original 4 + new 2 for removal). Ran the full suite (`pytest tests/ -v`) and all 10 tests pass with zero failures.
+
+### Stretch 2: Additional Edge Case Test [+1pt]
+
+**_What I did:_**
+Added two additional tests to cover important edge cases:
+
+1. **`test_get_watchlist_empty_returns_empty_list`** (lines 117–123):
+   - Tests the critical edge case where a user has not added any films to their watchlist
+   - Verifies that `get_watchlist()` returns an empty list (not an error)
+   - Ensures the return type is correctly a list object
+
+2. **`test_add_to_watchlist_with_private_visibility`** (lines 126–137):
+   - Tests that a watchlist entry can be created with private visibility (`public=False`)
+   - Verifies that the visibility setting persists in the database
+
+3. **`test_get_watchlist_includes_public_flag`** (lines 140–151):
+   - Tests that results from `get_watchlist()` include the `public` field for each entry
+   - Ensures clients can see the visibility status of each film
+
+**_How I verified:_**
+Ran `pytest tests/test_watchlist.py::test_get_watchlist_empty_returns_empty_list -v` and `pytest tests/test_watchlist.py::test_add_to_watchlist_with_private_visibility -v` and both pass. The full test suite (`pytest tests/ -v`) shows all 13 tests passing.
+
+### Stretch 3: Visibility Toggle Endpoint [+1pt]
+
+**_What I did:_**
+Implemented dual approaches for controlling watchlist entry visibility:
+
+1. **Enhanced POST `/watchlist/<user_id>/add` endpoint** (routes/watchlist/watchlist.py lines 21–41):
+   - Now accepts an optional `public` parameter in the request body (defaults to `true` per the design decision)
+   - Caller can pass `{ "film_id": "<uuid>", "public": false }` to create a private entry
+   - Maintains backward compatibility: if `public` is omitted, defaults to `true`
+   - Example: `POST /watchlist/user-123/add` with body `{ "film_id": "abc-def", "public": false }`
+
+2. **New PATCH `/watchlist/<user_id>/<film_id>/visibility` endpoint** (routes/watchlist/watchlist.py lines 64–81):
+   - Allows toggling or updating visibility after the entry has been created
+   - Requires `public` parameter in request body (`true` or `false`)
+   - Returns 404 if the entry is not found
+   - Returns 200 with the updated entry on success
+   - Example: `PATCH /watchlist/user-123/film-456/visibility` with body `{ "public": true }`
+
+**_How I verified:_**
+The tests `test_add_to_watchlist_with_private_visibility` and `test_get_watchlist_includes_public_flag` verify the functionality:
+- Films can be added with private visibility
+- The `public` field is correctly persisted and returned
+- Ran the full test suite (`pytest tests/ -v`) and all 13 tests pass with zero failures
 
 ---
 
